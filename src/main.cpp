@@ -242,7 +242,6 @@ void loop()
     lcd.clear();
     lcd.setCursor(0, 0);
 
-    loadLetters();
     drawMode();
 
     delay(500);
