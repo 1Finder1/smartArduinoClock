@@ -7,17 +7,6 @@
 
 #define MODE_CHANGE_TIMEOUT 5000
 
-uint8_t symbol[7][8] = {
-    //  Объявляем массив из 6 собственных символов (к и й я з ы), каждый символ состоит из 8 байт
-    {14, 10, 10, 10, 10, 10, 31, 17}, //  Д
-    {17, 17, 17, 19, 21, 25, 17, 0}, //  И
-    {31, 17, 17, 17, 17, 17, 17, 0}, //  П
-    {17, 18, 10, 4, 4, 8, 8, 16}, //  У
-    {28, 20, 28, 0, 0, 0, 0, 0}, //  точка градуса
-    {21, 21, 21, 31, 21, 21, 21, 0}, // Ж
-    {14, 10, 10, 10, 10, 10, 26, 0}, // Л
-}; //  ы
-
 // цифры
 uint8_t LT[8] = {0b00111,  0b01111,  0b11111,  0b11111,  0b11111,  0b11111,  0b11111,  0b11111};
 uint8_t UB[8] = {0b11111,  0b11111,  0b11111,  0b00000,  0b00000,  0b00000,  0b00000,  0b00000};
@@ -33,16 +22,13 @@ CRGB leds[LED_NUM];
 GyverBME280 bme;
 LiquidCrystal_I2C lcd(0x27, 20, 4);
 
-void loadLetters()
-{
-    lcd.createChar(1, symbol[0]); //  Загружаем 1 символ "Д" в ОЗУ дисплея
-    lcd.createChar(2, symbol[1]); //  Загружаем 2 символ "И" в ОЗУ дисплея
-    lcd.createChar(3, symbol[2]); //  Загружаем 3 символ "П" в ОЗУ дисплея
-    lcd.createChar(4, symbol[3]); //  Загружаем 4 символ "У" в ОЗУ дисплея
-    lcd.createChar(5, symbol[4]); //  Загружаем 5 символ "точка градуса" в ОЗУ дисплея
-    lcd.createChar(6, symbol[5]); //  Загружаем 6 символ "Ж" в ОЗУ дисплея
-    lcd.createChar(7, symbol[6]); //  Загружаем 7 символ "Л" в ОЗУ дисплея
-}
+byte mode = 0;
+unsigned long lastModeChange = millis();
+
+float temp = 0;
+float pressure = 0;
+float humidity = 0;
+
 
 void loadClockNumbers() {
     lcd.createChar(0, LT);
@@ -54,14 +40,6 @@ void loadClockNumbers() {
     lcd.createChar(6, UMB);
     lcd.createChar(7, LMB);
 }
-
-
-byte mode = 0;
-unsigned long lastModeChange = millis();
-
-float temp = 0;
-float pressure = 0;
-float humidity = 0;
 
 
 void nextModeIfTime()
@@ -78,23 +56,30 @@ void drawMode()
     switch (mode)
     {
     case 0:
-        lcd.print("B\7A\6HOCTb ");
+        lcd.print("HUMANITY ");
         lcd.print(humidity);
         lcd.print("%");
         break;
     case 1:
-        lcd.print("\1AB\7EH\2E ");
+        lcd.print("Pressure ");
         lcd.print((int)pressure);
         lcd.print("mm");
         break;
     case 2:
-        lcd.print("TEM\3EPAT\4PA ");
+        lcd.print("TEMPRATURE ");
         lcd.print(temp);
-        lcd.print("\5C");
+        lcd.print("\1C");
         break;
-        case 3:
+    case 3:
         lcd.print("CO2 ");
+        break;
+    default:
+        lcd.print(mode);
+        lcd.print("Error");
     };
+
+
+
 }
 
 void drawDig(byte dig, byte x, byte y) {
@@ -217,6 +202,8 @@ void setup()
     bme.setMode(NORMAL_MODE);
     bme.setStandbyTime(STANDBY_125MS);
     bme.begin();
+
+    loadClockNumbers();
 }
 
 
@@ -240,7 +227,10 @@ void loop()
     nextModeIfTime();
 
     lcd.clear();
-    lcd.setCursor(0, 0);
+
+    drawDig(1, 4, 0);
+
+    lcd.setCursor(0, 3);
 
     drawMode();
 
